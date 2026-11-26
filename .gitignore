@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+*.spec
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Salidas de pruebas locales (nunca subir PDFs/Excel reales)
+ejemplos/
+*.pdf
+*.xlsx
+*.csv
+!docs/**/*.png
+
+# Secretos
+.env
+*.env
+credentials*.json
+token*
+config.ini
+
+# Editor / SO
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

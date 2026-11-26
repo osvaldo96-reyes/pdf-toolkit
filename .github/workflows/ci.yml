@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests · ${{ matrix.os }} · py${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -e ".[dev,imagenes]"
+      - name: Lint
+        run: ruff check .
+      - name: Tests
+        run: pytest
+
+  build-exe:
+    name: Build pdftool.exe
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install . pyinstaller
+      - run: pyinstaller --onefile --name pdftool --console packaging/entry.py
+      - name: Smoke test del ejecutable
+        shell: pwsh
+        run: |
+          ./dist/pdftool.exe --version
+          ./dist/pdftool.exe demo -o ejemplos
+          ./dist/pdftool.exe extraer ejemplos/oficios.pdf -p "OF/ADM/(\d+)" -o folios.xlsx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdftool-windows
+          path: dist/pdftool.exe
+
+  release:
+    name: Publicar release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-exe
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pdftool-windows
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: pdftool.exe
+          generate_release_notes: true
