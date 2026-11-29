@@ -34,6 +34,8 @@ jobs:
     name: Build pdftool.exe
     needs: test
     runs-on: windows-latest
+    permissions:
+      contents: write   # sólo se usa para publicar el release en tags v*
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -52,19 +54,9 @@ jobs:
         with:
           name: pdftool-windows
           path: dist/pdftool.exe
-
-  release:
-    name: Publicar release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build-exe
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v6
-        with:
-          name: pdftool-windows
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: pdftool.exe
-          generate_release_notes: true
+      - name: Publicar release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" dist/pdftool.exe --generate-notes --title "${{ github.ref_name }}"
